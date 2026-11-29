@@ -1,6 +1,6 @@
 (() => {
   const STORAGE_KEY = "working_log_entries_v2";
-  const IMPORT_FLAG_KEY = "working_log_excel_imported_v2";
+  const IMPORT_FLAG_KEY = "working_log_excel_imported_v3";
   const BASE_OVERTIME_MINUTES = 0; // 2026年8月〜11月の初期データ合計が32時間15分（充当7時間で残高25時間15分）
   const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 
