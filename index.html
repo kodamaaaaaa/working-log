@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>勤務時間</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <main class="document" id="document">
+    <p class="eyebrow">WORKING LOG AND DAILY REPORT</p>
+    <h1>労働記録と日報</h1>
+  </main>
+  <section id="working-log">
+    <h2>1. 労働記録</h2>
+  </section>
+  <div class="container">
+    <header class="header">
+      <div class="controls">
+        <button type="button" id="prev-month-btn" aria-label="前月">&lt;</button>
+        <select id="year-select" aria-label="年"></select>
+        <select id="month-select" aria-label="月"></select>
+        <button type="button" id="next-month-btn" aria-label="翌月">&gt;</button>
+        <button type="button" id="today-btn">今月</button>
+      </div>
+      <div class="summary">
+        <span>稼働: <strong id="monthly-days">0日</strong></span>
+        <span>合計: <strong id="monthly-total">0時間00分</strong></span>
+        <span>今月残業: <strong id="monthly-overtime">0時間00分</strong></span>
+        <span>今月充当: <strong id="monthly-used">0時間00分</strong></span>
+        <span>残業残高: <strong id="overtime-balance">32時間15分</strong></span>
+      </div>
+    </header>
+
+    <table class="calendar">
+      <thead>
+        <tr>
+          <th>日</th>
+          <th>月</th>
+          <th>火</th>
+          <th>水</th>
+          <th>木</th>
+          <th>金</th>
+          <th>土</th>
+        </tr>
+      </thead>
+      <tbody id="calendar-body"></tbody>
+    </table>
+  </div>
+  <div id="entry-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-date-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span id="modal-date-title"></span>
+        <button type="button" id="modal-close-btn" aria-label="閉じる">&times;</button>
+      </div>
+
+      <form id="entry-form" class="modal-body">
+        <div class="section">
+          <div class="section-head">
+            <span>勤務時間</span>
+            <button type="button" id="add-slot-btn">+ 時間帯を追加</button>
+          </div>
+          <div id="slots-container" class="slots-container"></div>
+        </div>
+
+        <div class="section break-row">
+          <label for="break-input">休憩時間</label>
+          <div class="break-input-wrap">
+            <input type="number" id="break-input" min="0" step="1" value="0">
+            <span>分</span>
+          </div>
+        </div>
+
+        <div class="section break-row">
+          <label for="overtime-hours-input">残業時間（+）</label>
+          <div class="hm-input-wrap">
+            <input type="number" id="overtime-hours-input" min="0" step="1" value="0" aria-label="残業時間（時間）">
+            <span>時間</span>
+            <input type="number" id="overtime-mins-input" min="0" max="59" step="1" value="0" aria-label="残業時間（分）">
+            <span>分</span>
+          </div>
+        </div>
+
+        <div class="section break-row">
+          <label for="used-overtime-hours-input">残業から働いた時間（-）</label>
+          <div class="hm-input-wrap">
+            <input type="number" id="used-overtime-hours-input" min="0" step="1" value="0" aria-label="残業から働いた時間（時間）">
+            <span>時間</span>
+            <input type="number" id="used-overtime-mins-input" min="0" max="59" step="1" value="0"
+              aria-label="残業から働いた時間（分）">
+            <span>分</span>
+          </div>
+        </div>
+
+        <div class="preview-row">
+          <span>実働時間</span>
+          <strong id="preview-value">0時間00分</strong>
+        </div>
+
+        <div class="modal-foot">
+          <button type="button" id="delete-entry-btn">削除</button>
+          <div class="foot-right">
+            <button type="button" id="cancel-btn">キャンセル</button>
+            <button type="submit" id="save-btn">保存</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div>
+    <section id="report">
+      <h2>2. 日報</h2>
+      <div>
+        <details class="toggle-card">
+          <summary><strong>2026</strong></summary>
+          <div class="toggle-content">
+            <details class="toggle-plain">
+              <summary><strong>11月</strong></summary>
+              <div class="toggle-content">
+                <details class="toggle-plain">
+                  <summary>27日</summary>
+                  <div class="toggle-content">
+                    <p>
+                      今日は先日提出したhtmlのreviewを元に修正を行った。そしてまだ作れていない部分の作成を行い。gemmaのapkの作成にとりかかった。自動でモデルを読み込むものを作成する部分が少々大変なことがわかったため、明日も引き続き作業を行なっていこうと思う。
+                    </p>
+                  </div>
+                </details>
+              </div>
+              <div class="toggle-content">
+                <details class="toggle-plain">
+                  <summary>28日</summary>
+                  <div class="toggle-content">
+                    <p>
+                      今日はgemmaのapkを作成した。モデルをそのまま入れるとapkの容量的に入りきらないため、一度アプリ本体を読み込んでからモデルをダウンロードするシステムの構築とアプリ作成が完了した。明日以降はqwenのアプリ作成も行おうと思う。おそらくqwen特有の問題が出てくると思うが引き続き頑張っていきたい。
+                    </p>
+                  </div>
+                </details>
+              </div>
+              <div class="toggle-content">
+                <details class="toggle-plain">
+                  <summary>29日</summary>
+                  <div class="toggle-content">
+                    <p>今日はqwenモデルの核の部分となるengine fileの作成と一部内部の音声処理の部分のコーディングを行なった。やはりqwen特有のものに変えなくてはいけないため
+                      少々時間がかかりそうだがgemmaのもので作ってあるUIとかはそのまま流用できる部分も多いため内部のアルゴリズムさえしっかりと書き終われば、あとはすぐに終わりそうなので引き続き頑張っていきたい。
+                      そして、労働時間や日報を管理するためのhtmlを作成した。
+                    </p>
+                  </div>
+                </details>
+              </div>
+            </details>
+          </div>
+        </details>
+      </div>
+    </section>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+
+</html>
