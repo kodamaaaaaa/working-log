@@ -96,9 +96,6 @@
   const monthlyOvertimeEl = document.getElementById("monthly-overtime");
   const monthlyUsedEl = document.getElementById("monthly-used");
   const overtimeBalanceEl = document.getElementById("overtime-balance");
-  const exportBtn = document.getElementById("export-btn");
-  const importBtn = document.getElementById("import-btn");
-  const importFileInput = document.getElementById("import-file-input");
 
   const entryModal = document.getElementById("entry-modal");
   const modalDateTitle = document.getElementById("modal-date-title");
@@ -547,56 +544,6 @@
     if (e.key === "Escape" && !entryModal.classList.contains("hidden")) {
       closeModal();
     }
-  });
-
-  exportBtn.addEventListener("click", () => {
-    const entries = loadEntries();
-    const blob = new Blob([JSON.stringify(entries, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `working-log-${formatDateKey(now.getFullYear(), now.getMonth() + 1, now.getDate())}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  });
-
-  importBtn.addEventListener("click", () => {
-    importFileInput.value = "";
-    importFileInput.click();
-  });
-
-  importFileInput.addEventListener("change", (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result));
-        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-          alert("JSONの形式が正しくありません。");
-          return;
-        }
-        const entries = loadEntries();
-        let count = 0;
-        Object.entries(parsed).forEach(([dateKey, data]) => {
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || !data || typeof data !== "object") return;
-          entries[dateKey] = {
-            slots: Array.isArray(data.slots) ? data.slots : [],
-            breakMin: Math.max(0, Number(data.breakMin) || 0),
-            overtimeMin: Math.max(0, Number(data.overtimeMin) || 0),
-            usedOvertimeMin: Math.max(0, Number(data.usedOvertimeMin) || 0),
-          };
-          count += 1;
-        });
-        saveEntries(entries);
-        localStorage.setItem(IMPORT_FLAG_KEY, "1");
-        renderCalendar();
-        alert(`${count}件のデータを読み込みました。`);
-      } catch {
-        alert("JSONファイルの読み込みに失敗しました。");
-      }
-    };
-    reader.readAsText(file);
   });
 
   function seedInitialEntries() {
