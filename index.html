@@ -48,6 +48,12 @@
       </thead>
       <tbody id="calendar-body"></tbody>
     </table>
+
+    <div class="data-actions">
+      <button type="button" id="export-btn">データ書き出し (JSON)</button>
+      <button type="button" id="import-btn">データ読み込み (JSON)</button>
+      <input type="file" id="import-file-input" accept="application/json,.json" class="hidden">
+    </div>
   </div>
   <div id="entry-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-date-title">
     <div class="modal-box">

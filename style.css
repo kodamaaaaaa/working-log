@@ -286,6 +286,13 @@ button:hover {
   margin-top: 2px;
 }
 
+.data-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
 .modal {
   position: fixed;
   inset: 0;
