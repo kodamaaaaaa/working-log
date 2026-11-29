@@ -1,7 +1,7 @@
 (() => {
   const STORAGE_KEY = "working_log_entries_v2";
-  const IMPORT_FLAG_KEY = "working_log_excel_imported_v1";
-  const BASE_OVERTIME_MINUTES = 0; // 2026年8月〜11月の初期データ合計が32時間15分
+  const IMPORT_FLAG_KEY = "working_log_excel_imported_v2";
+  const BASE_OVERTIME_MINUTES = 0; // 2026年8月〜11月の初期データ合計が32時間15分（充当7時間で残高25時間15分）
   const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 
   const INITIAL_ENTRIES = {
@@ -76,8 +76,10 @@
     "2026-11-21": { slots: [{"startMin": 480, "endMin": 720}], breakMin: 60, overtimeMin: 0, usedOvertimeMin: 0 },
     "2026-11-24": { slots: [{"startMin": 540, "endMin": 1080}], breakMin: 60, overtimeMin: 0, usedOvertimeMin: 0 },
     "2026-11-25": { slots: [{"startMin": 540, "endMin": 1080}], breakMin: 60, overtimeMin: 0, usedOvertimeMin: 0 },
-    "2026-11-26": { slots: [{"startMin": 540, "endMin": 900}], breakMin: 60, overtimeMin: 0, usedOvertimeMin: 0 },
-    "2026-11-27": { slots: [{"startMin": 540, "endMin": 780}], breakMin: 60, overtimeMin: 0, usedOvertimeMin: 0 },
+    "2026-11-26": { slots: [{"startMin": 600, "endMin": 720}, {"startMin": 960, "endMin": 990}, {"startMin": 1020, "endMin": 1140}, {"startMin": 1350, "endMin": 1440}], breakMin: 0, overtimeMin: 0, usedOvertimeMin: 120 },
+    "2026-11-27": { slots: [{"startMin": 480, "endMin": 540}, {"startMin": 840, "endMin": 900}, {"startMin": 1320, "endMin": 1380}], breakMin: 0, overtimeMin: 0, usedOvertimeMin: 300 },
+    "2026-11-28": { slots: [{"startMin": 540, "endMin": 1080}], breakMin: 60, overtimeMin: 0, usedOvertimeMin: 0 },
+    "2026-11-29": { slots: [{"startMin": 600, "endMin": 1140}], breakMin: 60, overtimeMin: 0, usedOvertimeMin: 0 },
   };
 
   const now = new Date();
@@ -550,9 +552,7 @@
     if (localStorage.getItem(IMPORT_FLAG_KEY)) return;
     const entries = loadEntries();
     Object.entries(INITIAL_ENTRIES).forEach(([dateKey, data]) => {
-      if (!entries[dateKey]) {
-        entries[dateKey] = data;
-      }
+      entries[dateKey] = data;
     });
     saveEntries(entries);
     localStorage.setItem(IMPORT_FLAG_KEY, "1");
