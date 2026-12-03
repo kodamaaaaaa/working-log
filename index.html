@@ -13,9 +13,11 @@
     <p class="eyebrow">WORKING LOG AND DAILY REPORT</p>
     <h1>労働記録と日報</h1>
   </main>
+
   <section id="working-log">
     <h2>1. 労働記録</h2>
   </section>
+
   <div class="container">
     <header class="header">
       <div class="controls">
@@ -25,6 +27,7 @@
         <button type="button" id="next-month-btn" aria-label="翌月">&gt;</button>
         <button type="button" id="today-btn">今月</button>
       </div>
+
       <div class="summary">
         <span>稼働: <strong id="monthly-days">0日</strong></span>
         <span>合計: <strong id="monthly-total">0時間00分</strong></span>
@@ -49,6 +52,7 @@
       <tbody id="calendar-body"></tbody>
     </table>
   </div>
+
   <div id="entry-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-date-title">
     <div class="modal-box">
       <div class="modal-head">
@@ -109,15 +113,19 @@
       </form>
     </div>
   </div>
+
   <div>
     <section id="report">
       <h2>2. 日報</h2>
+
       <div>
         <details class="toggle-card">
           <summary><strong>2026</strong></summary>
+
           <div class="toggle-content">
             <details class="toggle-plain">
               <summary><strong>11月</strong></summary>
+
               <div class="toggle-content">
                 <details class="toggle-plain">
                   <summary>27日</summary>
@@ -128,6 +136,7 @@
                   </div>
                 </details>
               </div>
+
               <div class="toggle-content">
                 <details class="toggle-plain">
                   <summary>28日</summary>
@@ -138,11 +147,13 @@
                   </div>
                 </details>
               </div>
+
               <div class="toggle-content">
                 <details class="toggle-plain">
                   <summary>29日</summary>
                   <div class="toggle-content">
-                    <p>今日はqwenモデルの核の部分となるengine fileの作成と一部内部の音声処理の部分のコーディングを行なった。やはりqwen特有のものに変えなくてはいけないため
+                    <p>
+                      今日はqwenモデルの核の部分となるengine fileの作成と一部内部の音声処理の部分のコーディングを行なった。やはりqwen特有のものに変えなくてはいけないため
                       少々時間がかかりそうだがgemmaのもので作ってあるUIとかはそのまま流用できる部分も多いため内部のアルゴリズムさえしっかりと書き終われば、あとはすぐに終わりそうなので引き続き頑張っていきたい。
                       そして、労働時間や日報を管理するためのhtmlを作成した。
                     </p>
@@ -151,49 +162,49 @@
               </div>
             </details>
           </div>
+
           <div class="toggle-content">
-          <details class="toggle-plain">
-            <summary><strong>12月</strong></summary>
-            <div class="toggle-content">
-          
-              <details class="toggle-plain">
-                <summary>1日</summary>
-                <div class="toggle-content">
-                  <p>
-                    今日はqwenモデルの修正とsherpaのテストを行った。qwenに関しては変えなくてはならない部分が多くすぐに実装ということは行かなそうではあるが、12月のこの週に終わらせられればいいなと思っている。
-                    そして、sherpaのモデルに関しても昨日代表から不具合の報告があったためパソコン上のemulatorで検証したところ同様にエラーが出されたので修正したいと思う
-                  </p>
-                </div>
-              </details>
-          
-              <details class="toggle-plain">
-                <summary>2日</summary>
-                <div class="toggle-content">
-                  <p>
-                    今日はqwenモデルのコードを終わらせた。しかしタブレットを持っていなかったため、明日タブレットで検証を行なってしっかりと起動できることを確認したい。そして、sherpaに関してだが、パスが変わってしまうと、
-                    エラーが出たり、少し移動しただけでエラーが出たりと運用しづらいため、qwenやgemmaと同じようにしたいと思う。
-                  </p>
-                </div>
-              </details>
+            <details class="toggle-plain">
+              <summary><strong>12月</strong></summary>
 
-              <details class="toggle-plain">
-                <summary>3日</summary>
-                <div class="toggle-content">
-                  <p>
-                  　enter content
-                  </p>
-                </div>
-              </details>
-
-                                    
+              <div class="toggle-content">
+                <details class="toggle-plain">
+                  <summary>1日</summary>
+                  <div class="toggle-content">
+                    <p>
+                      今日はqwenモデルの修正とsherpaのテストを行った。qwenに関しては変えなくてはならない部分が多くすぐに実装ということは行かなそうではあるが、12月のこの週に終わらせられればいいなと思っている。
+                      そして、sherpaのモデルに関しても昨日代表から不具合の報告があったためパソコン上のemulatorで検証したところ同様にエラーが出されたので修正したいと思う
+                    </p>
                   </div>
                 </details>
-                </div>
-              
-                
-            </div>
-          </details>
+
+                <details class="toggle-plain">
+                  <summary>2日</summary>
+                  <div class="toggle-content">
+                    <p>
+                      今日はqwenモデルのコードを終わらせた。しかしタブレットを持っていなかったため、明日タブレットで検証を行なってしっかりと起動できることを確認したい。そして、sherpaに関してだが、パスが変わってしまうと、
+                      エラーが出たり、少し移動しただけでエラーが出たりと運用しづらいため、qwenやgemmaと同じようにしたいと思う。
+                    </p>
+                  </div>
+                </details>
+
+                <details class="toggle-plain">
+                  <summary>3日</summary>
+                  <div class="toggle-content">
+                    <p>
+                      enter content
+                    </p>
+                  </div>
+                </details>
+              </div>
+            </details>
           </div>
-          <script src="script.js?v=20261129c"></script>
-          </body>
+        </details>
+      </div>
+    </section>
+  </div>
+
+  <script src="script.js?v=20261129c"></script>
+</body>
+
 </html>
