@@ -1,6 +1,6 @@
 (() => {
   const STORAGE_KEY = "working_log_entries_v2";
-  const IMPORT_FLAG_KEY = "working_log_excel_imported_v3";
+  const IMPORT_FLAG_KEY = "working_log_excel_imported_v4";
   const BASE_OVERTIME_MINUTES = 0; // 2026年8月〜11月の初期データ合計が32時間15分（充当7時間で残高25時間15分）
   const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 
@@ -80,6 +80,14 @@
     "2026-11-27": { slots: [{"startMin": 480, "endMin": 540}, {"startMin": 840, "endMin": 900}, {"startMin": 1320, "endMin": 1380}], breakMin: 0, overtimeMin: 0, usedOvertimeMin: 300 },
     "2026-11-28": { slots: [{"startMin": 540, "endMin": 1080}], breakMin: 60, overtimeMin: 0, usedOvertimeMin: 0 },
     "2026-11-29": { slots: [{"startMin": 600, "endMin": 1140}], breakMin: 60, overtimeMin: 0, usedOvertimeMin: 0 },
+    "2026-11-30": { slots: [{"startMin": 0, "endMin": 0}], breakMin: 0, overtimeMin: 0, usedOvertimeMin: 480 },
+    "2026-12-01": { slots: [{"startMin": 460, "endMin": 520}, {"startMin": 540, "endMin": 570}, {"startMin": 740, "endMin": 820}, {"startMin": 960, "endMin": 1020}, {"startMin": 1200, "endMin": 1260}], breakMin: 0, overtimeMin: 0, usedOvertimeMin: 0 },
+    "2026-12-02": { slots: [{"startMin": 420, "endMin": 450}, {"startMin": 490, "endMin": 550}, {"startMin": 540, "endMin": 660}, {"startMin": 680, "endMin": 750}, {"startMin": 780, "endMin": 800}, {"startMin": 1020, "endMin": 1080}, {"startMin": 1140, "endMin": 1170}], breakMin: 0, overtimeMin: 0, usedOvertimeMin: 0 },
+    "2026-12-03": { slots: [{"startMin": 690, "endMin": 760}, {"startMin": 810, "endMin": 860}, {"startMin": 900, "endMin": 930}], breakMin: 0, overtimeMin: 0, usedOvertimeMin: 0 },
+    "2026-12-04": { slots: [{"startMin": 480, "endMin": 540}, {"startMin": 900, "endMin": 960}, {"startMin": 1020, "endMin": 1080}], breakMin: 0, overtimeMin: 0, usedOvertimeMin: 0 },
+    "2026-12-05": { slots: [{"startMin": 600, "endMin": 1140}], breakMin: 60, overtimeMin: 0, usedOvertimeMin: 0 },
+    "2026-12-06": { slots: [{"startMin": 540, "endMin": 540}], breakMin: 0, overtimeMin: 0, usedOvertimeMin: 480 },
+    "2026-12-07": { slots: [{"startMin": 660, "endMin": 1200}], breakMin: 60, overtimeMin: 0, usedOvertimeMin: 0 },
   };
 
   const now = new Date();
@@ -549,13 +557,23 @@
   });
 
   function seedInitialEntries() {
-    if (localStorage.getItem(IMPORT_FLAG_KEY)) return;
     const entries = loadEntries();
+    const isNewVersion = !localStorage.getItem(IMPORT_FLAG_KEY);
+    let changed = false;
+
     Object.entries(INITIAL_ENTRIES).forEach(([dateKey, data]) => {
-      entries[dateKey] = data;
+      if (isNewVersion || !(dateKey in entries)) {
+        entries[dateKey] = data;
+        changed = true;
+      }
     });
-    saveEntries(entries);
-    localStorage.setItem(IMPORT_FLAG_KEY, "1");
+
+    if (changed) {
+      saveEntries(entries);
+    }
+    if (isNewVersion) {
+      localStorage.setItem(IMPORT_FLAG_KEY, "1");
+    }
   }
 
   seedInitialEntries();
