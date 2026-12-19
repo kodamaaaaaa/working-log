@@ -1,0 +1,21 @@
+{
+  "auth": {
+    "providers": {
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "working-log",
+        "supportEmail": "yzhangze14@gmail.com",
+        "authorizedRedirectUris": [
+          "https://lavor-time.firebaseapp.com/__/auth/handler",
+          "https://kodamaaaaaa.github.io/working-log/",
+          "http://localhost:18765"
+        ]
+      }
+    }
+  },
+  "firestore": {
+    "database": "(default)",
+    "location": "asia-northeast1",
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}
