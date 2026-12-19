@@ -22,6 +22,7 @@ import { FIREBASE_CONFIG, OWNER_EMAIL } from "./firebase-config.js";
 
 const LEGACY_STORAGE_KEY = "working_log_entries_v2";
 const CLOUD_CACHE_KEY = "working_log_cloud_cache_v1";
+const LEGACY_MIGRATED_KEY = "working_log_legacy_migrated_v1";
 const WORK_LOGS_COLLECTION = "workLogs";
 const DATE_KEY_PATTERN = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const BASE_OVERTIME_MINUTES = 0; // 2026年8月〜11月の初期データ合計が32時間15分（充当7時間で残高25時間15分）
@@ -129,13 +130,12 @@ let cloudLoaded = false;
 let cloudHasDocs = false;
 let cloudEntries = {};
 let isAutoSeeding = false;
+let isAutoMigrating = false;
 let entriesCache = loadInitialFallbackEntries();
 
-const syncStatusEl = document.getElementById("sync-status");
-const authStatusEl = document.getElementById("auth-status");
+const authErrorEl = document.getElementById("auth-error");
 const loginBtn = document.getElementById("login-btn");
 const logoutBtn = document.getElementById("logout-btn");
-const migrateLocalBtn = document.getElementById("migrate-local-btn");
 
 const yearSelect = document.getElementById("year-select");
 const monthSelect = document.getElementById("month-select");
@@ -245,11 +245,14 @@ function canEdit() {
   return isOwnerUser(currentUser);
 }
 
-function setSyncStatus(text, state = "") {
-  syncStatusEl.textContent = text;
-  syncStatusEl.classList.remove("is-synced", "is-error");
-  if (state === "synced") syncStatusEl.classList.add("is-synced");
-  if (state === "error") syncStatusEl.classList.add("is-error");
+function setAuthError(message) {
+  if (!message) {
+    authErrorEl.textContent = "";
+    authErrorEl.classList.add("hidden");
+  } else {
+    authErrorEl.textContent = message;
+    authErrorEl.classList.remove("hidden");
+  }
 }
 
 function showModalError(message) {
@@ -262,47 +265,14 @@ function showModalError(message) {
   }
 }
 
-function getUnsyncedLegacyEntries() {
-  if (!cloudLoaded || !cloudHasDocs) return {};
-  const legacy = loadLegacyEntries();
-  const unsynced = {};
-  Object.entries(legacy).forEach(([dateKey, entry]) => {
-    if (!(dateKey in cloudEntries)) {
-      unsynced[dateKey] = entry;
-    }
-  });
-  return unsynced;
-}
-
-function updateMigrateButton() {
-  if (!canEdit() || !cloudLoaded) {
-    migrateLocalBtn.classList.add("hidden");
-    return;
-  }
-  const unsyncedKeys = Object.keys(getUnsyncedLegacyEntries());
-  if (unsyncedKeys.length > 0) {
-    migrateLocalBtn.textContent = `未同期のローカル記録(${unsyncedKeys.length}件)を反映`;
-    migrateLocalBtn.classList.remove("hidden");
-  } else {
-    migrateLocalBtn.classList.add("hidden");
-  }
-}
-
 function updateAuthUI() {
-  if (isOwnerUser(currentUser)) {
-    authStatusEl.textContent = `編集モード（${currentUser.email}）`;
-    loginBtn.classList.add("hidden");
-    logoutBtn.classList.remove("hidden");
-  } else if (currentUser) {
-    authStatusEl.textContent = `閲覧のみ（編集権限なし: ${currentUser.email || "不明"}）`;
+  if (currentUser) {
     loginBtn.classList.add("hidden");
     logoutBtn.classList.remove("hidden");
   } else {
-    authStatusEl.textContent = "閲覧モード";
     loginBtn.classList.remove("hidden");
     logoutBtn.classList.add("hidden");
   }
-  updateMigrateButton();
 }
 
 function formatDateKey(year, month, day) {
@@ -704,19 +674,45 @@ async function uploadEntriesBatch(entriesMap) {
 async function maybeSeedEmptyCloud() {
   if (isAutoSeeding || !canEdit() || !cloudLoaded || cloudHasDocs) return;
   isAutoSeeding = true;
-  setSyncStatus("初期データをクラウドへ登録中...");
   try {
     await uploadEntriesBatch(loadMergedSeedEntries());
-    setSyncStatus("クラウド同期済み（初期データ登録完了）", "synced");
+    localStorage.setItem(LEGACY_MIGRATED_KEY, "1");
+    setAuthError("");
   } catch (err) {
     console.error("Failed to seed initial entries to Firestore:", err);
-    setSyncStatus("初期データのクラウド登録に失敗しました", "error");
+    setAuthError("初期データの同期に失敗しました");
   } finally {
     isAutoSeeding = false;
   }
 }
 
+async function maybeMigrateNewLegacyEntries() {
+  if (isAutoMigrating || !canEdit() || !cloudLoaded || !cloudHasDocs) return;
+  if (localStorage.getItem(LEGACY_MIGRATED_KEY)) return;
+  const legacy = loadLegacyEntries();
+  const toUpload = {};
+  Object.entries(legacy).forEach(([dateKey, entry]) => {
+    if (!(dateKey in cloudEntries) && !(dateKey in INITIAL_ENTRIES)) {
+      toUpload[dateKey] = entry;
+    }
+  });
+  if (Object.keys(toUpload).length === 0) {
+    localStorage.setItem(LEGACY_MIGRATED_KEY, "1");
+    return;
+  }
+  isAutoMigrating = true;
+  try {
+    await uploadEntriesBatch(toUpload);
+    localStorage.setItem(LEGACY_MIGRATED_KEY, "1");
+  } catch (err) {
+    console.error("Legacy local migration failed:", err);
+  } finally {
+    isAutoMigrating = false;
+  }
+}
+
 async function handleGoogleLogin() {
+  setAuthError("");
   showModalError("");
   try {
     await signInWithPopup(auth, googleProvider);
@@ -731,8 +727,8 @@ async function handleGoogleLogin() {
       }
     }
     if (err?.code === "auth/unauthorized-domain") {
-      const msg = `このドメイン（${window.location.hostname}）が Firebase の「承認済みドメイン」に未登録です。Firebase Console の Authentication > Settings > Authorized domains に追加してください。`;
-      setSyncStatus(msg, "error");
+      const msg = `このドメイン（${window.location.hostname}）が Firebase の承認済みドメインに未登録です`;
+      setAuthError(msg);
       if (!entryModal.classList.contains("hidden")) showModalError(msg);
       return;
     }
@@ -740,37 +736,18 @@ async function handleGoogleLogin() {
       return;
     }
     const msg = `ログインに失敗しました（${err?.code || "unknown"}）`;
-    setSyncStatus(msg, "error");
+    setAuthError(msg);
     if (!entryModal.classList.contains("hidden")) showModalError(msg);
   }
 }
 
 async function handleLogout() {
+  setAuthError("");
   try {
     await signOut(auth);
   } catch (err) {
     console.error("Sign-out failed:", err);
-    setSyncStatus("ログアウトに失敗しました", "error");
-  }
-}
-
-async function handleMigrateLocalEntries() {
-  if (!canEdit()) return;
-  const unsynced = getUnsyncedLegacyEntries();
-  const count = Object.keys(unsynced).length;
-  if (count === 0) return;
-
-  migrateLocalBtn.disabled = true;
-  migrateLocalBtn.textContent = "同期中...";
-  try {
-    await uploadEntriesBatch(unsynced);
-    setSyncStatus(`ローカル記録 ${count}件をクラウドへ反映しました`, "synced");
-  } catch (err) {
-    console.error("Local migration failed:", err);
-    setSyncStatus("ローカル記録のクラウド反映に失敗しました", "error");
-  } finally {
-    migrateLocalBtn.disabled = false;
-    updateMigrateButton();
+    setAuthError("ログアウトに失敗しました");
   }
 }
 
@@ -819,7 +796,6 @@ breakInput.addEventListener("input", updatePreview);
 loginBtn.addEventListener("click", handleGoogleLogin);
 modalLoginBtn.addEventListener("click", handleGoogleLogin);
 logoutBtn.addEventListener("click", handleLogout);
-migrateLocalBtn.addEventListener("click", handleMigrateLocalEntries);
 
 entryForm.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -901,6 +877,7 @@ onAuthStateChanged(auth, (user) => {
     applyModalEditability();
   }
   maybeSeedEmptyCloud();
+  maybeMigrateNewLegacyEntries();
 });
 
 onSnapshot(
@@ -922,19 +899,18 @@ onSnapshot(
     if (cloudHasDocs) {
       entriesCache = nextCloud;
       writeJsonStorage(CLOUD_CACHE_KEY, nextCloud);
-      setSyncStatus("クラウド同期済み（リアルタイム）", "synced");
+      maybeMigrateNewLegacyEntries();
     } else {
       entriesCache = loadMergedSeedEntries();
-      setSyncStatus("初期データ表示中（ログインでクラウドへ同期）");
       maybeSeedEmptyCloud();
     }
 
-    updateMigrateButton();
+    setAuthError("");
     renderCalendar();
   },
   (err) => {
     console.error("Firestore onSnapshot error:", err);
-    setSyncStatus(`クラウド同期エラー（キャッシュ表示中: ${err?.code || "unknown"}）`, "error");
+    setAuthError(`同期エラー（${err?.code || "unknown"}）`);
   }
 );
 

@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>勤務時間</title>
-  <link rel="stylesheet" href="style.css?v=20261219b">
+  <link rel="stylesheet" href="style.css?v=20261219c">
 </head>
 
 <body>
@@ -19,16 +19,10 @@
   </section>
 
   <div class="container">
-    <div class="sync-bar" aria-live="polite">
-      <div class="sync-status-wrap">
-        <span id="sync-status" class="sync-status">クラウド接続中...</span>
-        <span id="auth-status" class="auth-status">閲覧モード</span>
-      </div>
-      <div class="auth-actions">
-        <button type="button" id="migrate-local-btn" class="hidden">未同期のローカル記録を反映</button>
-        <button type="button" id="login-btn">Googleでログインして編集</button>
-        <button type="button" id="logout-btn" class="hidden">ログアウト</button>
-      </div>
+    <div class="auth-bar">
+      <span id="auth-error" class="auth-error hidden" role="alert"></span>
+      <button type="button" id="login-btn">Google Login</button>
+      <button type="button" id="logout-btn" class="hidden">ログアウト</button>
     </div>
 
     <header class="header">
@@ -118,7 +112,7 @@
         <div class="modal-foot">
           <button type="button" id="delete-entry-btn">削除</button>
           <div class="foot-right">
-            <button type="button" id="modal-login-btn" class="hidden">Googleでログインして編集</button>
+            <button type="button" id="modal-login-btn" class="hidden">Google Login</button>
             <button type="button" id="cancel-btn">キャンセル</button>
             <button type="submit" id="save-btn">保存</button>
           </div>
@@ -369,7 +363,7 @@
     </section>
   </div>
 
-  <script type="module" src="script.js?v=20261219b"></script>
+  <script type="module" src="script.js?v=20261219c"></script>
 </body>
 
 </html>
