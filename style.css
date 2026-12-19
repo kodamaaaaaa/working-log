@@ -93,15 +93,18 @@ hr {
 }
 
 .toggle-plain > summary:hover,
-.toggle-card > summary:hover {
+.toggle-card > summary:hover,
+:where(#report details:not(.toggle-card) > summary):hover {
   color: blue;
 }
 
-.toggle-plain {
+.toggle-plain,
+:where(#report details:not(.toggle-card)) {
   margin: 10px 0;
 }
 
-.toggle-plain > summary {
+.toggle-plain > summary,
+:where(#report details:not(.toggle-card) > summary) {
   cursor: pointer;
   font-weight: 500;
   padding: 4px 0;
@@ -111,7 +114,8 @@ hr {
   padding: 12px 16px;
 }
 
-.toggle-plain .toggle-content {
+.toggle-plain .toggle-content,
+:where(#report details:not(.toggle-card)) .toggle-content {
   padding: 6px 0 6px 20px;
 }
 
