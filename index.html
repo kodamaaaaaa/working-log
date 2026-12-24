@@ -372,6 +372,25 @@
                     </p>
                   </div>
                 </details>
+
+                <details class="toggle-plain">
+                  <summary>22日</summary>
+                  <div class="toggle-content">
+                    <p>
+                      今日はベンチマークアプリ4本（gemma / qwen / whisper-small / zipformer）のExport機能をJSONからJSONL形式に修正し、whisper-smallのローカル依存パスも直した。4つともテストとiOS実機向けビルドまでは通ったが、実機でのExport確認は署名エラーや無料プロファイルの3アプリ上限に引っかかって止まったため、環境を整えてから改めて確認したいと思う。
+                    </p>
+                  </div>
+                </details>
+
+                <details class="toggle-plain">
+                  <summary>24日</summary>
+                  <div class="toggle-content">
+                    <p>
+                      今日はsherpaの単一言語モデル（日・英・タイ）の実装方法と商用利用可否を調べ、多言語モデルやgemma・whisper・qwenについてもランタイム依存レベルまで再査読を行った。モデル自体がApache 2.0でもデータセット側（GigaSpeech2など）に非商用リスクがある点に気づけたため、社長への報告内容をしっかり整理したいと思う。また午後にはgemma_tuning_v1と構成を揃えてqwenの言語指定連携チューニング（qwen-tuning-v1）を行い、査読とiOS・Androidビルドを通してapps/new/qwenとapks/qwenに配置した。
+                    </p>
+                  </div>
+                </details>
+    
               </div>
             </details>
           </div>
