@@ -27,6 +27,18 @@ rules_version = '2';
 //   - usedOvertimeMin: int (required, 0..1440) - consumed overtime in minutes
 //   - updatedAt: timestamp (required, must equal request.time / serverTimestamp())
 //
+// Collection: settings
+// Document ID: overtime (only 'overtime' is permitted)
+// Access:
+//   - Public read (contains no PII; enables unauthenticated viewing
+//     of the manual overtime balance adjustment).
+//   - Owner-only create, update, and delete (requires authenticated
+//     Firebase Auth user with verified email 'yzhangze14@gmail.com').
+// Fields (all required; no extraneous fields allowed):
+//   - offsetMin: int (required, -60000..60000) - manual adjustment in minutes
+//   - note: string (required, max 200 chars)   - description/reason for adjustment
+//   - updatedAt: timestamp (required, must equal request.time / serverTimestamp())
+//
 // All other collections and subcollections are explicitly denied.
 //
 // ===============================================================
@@ -131,6 +143,23 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isValidOvertimeSettings(data) {
+      let requiredFields = [
+        'offsetMin',
+        'note',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, requiredFields)
+        && hasRequiredFields(data, requiredFields)
+        && data.offsetMin is int
+        && data.offsetMin >= -60000
+        && data.offsetMin <= 60000
+        && data.note is string
+        && data.note.size() <= 200
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -152,6 +181,26 @@ service cloud.firestore {
 
       // Owner-only deletion.
       allow delete: if isOwner();
+    }
+
+    match /settings/{docId} {
+      // Public read explicitly enabled for the overtime balance adjustment
+      // setting (contains no PII). Restricted strictly to docId == 'overtime'.
+      allow read: if docId == 'overtime';
+
+      // Owner-only writes with strict document ID and payload validation on
+      // both create and update.
+      allow create: if isOwner()
+        && docId == 'overtime'
+        && isValidOvertimeSettings(request.resource.data);
+
+      allow update: if isOwner()
+        && docId == 'overtime'
+        && isValidOvertimeSettings(request.resource.data);
+
+      // Owner-only deletion restricted to the 'overtime' document.
+      allow delete: if isOwner()
+        && docId == 'overtime';
     }
 
     // Explicit default-deny fallback for all other collections and paths.

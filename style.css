@@ -219,8 +219,36 @@ th {
 .summary {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 12px 16px;
   font-size: 14px;
+}
+
+.overtime-balance-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inline-btn {
+  padding: 2px 7px;
+  font-size: 12px;
+}
+
+.slot-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.note-label {
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.ot-offset-meta {
+  font-size: 11px;
+  color: #555555;
 }
 
 button,
@@ -459,13 +487,15 @@ button:hover {
   gap: 6px;
 }
 
-#save-btn {
+#save-btn,
+#ot-save-btn {
   background: #111111;
   color: #ffffff;
   border-color: #111111;
 }
 
-#save-btn:hover {
+#save-btn:hover,
+#ot-save-btn:hover {
   background: #333333;
 }
 

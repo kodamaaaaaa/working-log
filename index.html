@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>勤務時間</title>
-  <link rel="stylesheet" href="style.css?v=20261219c">
+  <link rel="stylesheet" href="style.css?v=20261225a">
 </head>
 
 <body>
@@ -37,9 +37,10 @@
       <div class="summary">
         <span>稼働: <strong id="monthly-days">0日</strong></span>
         <span>合計: <strong id="monthly-total">0時間00分</strong></span>
+        <span>実働: <strong id="monthly-work">0時間00分</strong></span>
         <span>今月残業: <strong id="monthly-overtime">0時間00分</strong></span>
         <span>今月充当: <strong id="monthly-used">0時間00分</strong></span>
-        <span>残業残高: <strong id="overtime-balance">32時間15分</strong></span>
+        <span class="overtime-balance-wrap">残業残高: <strong id="overtime-balance">0時間00分</strong> <button type="button" id="adjust-overtime-btn" class="inline-btn hidden">調整</button></span>
       </div>
     </header>
 
@@ -70,7 +71,10 @@
         <div class="section">
           <div class="section-head">
             <span>勤務時間</span>
-            <button type="button" id="add-slot-btn">+ 時間帯を追加</button>
+            <div class="slot-head-actions">
+              <button type="button" id="set-zero-hours-btn">0時間にする</button>
+              <button type="button" id="add-slot-btn">+ 時間帯を追加</button>
+            </div>
           </div>
           <div id="slots-container" class="slots-container"></div>
         </div>
@@ -118,6 +122,55 @@
           </div>
         </div>
         <p id="modal-error" class="modal-error hidden" role="alert"></p>
+      </form>
+    </div>
+  </div>
+
+  <div id="overtime-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="overtime-modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span id="overtime-modal-title">残業残高の追加・調整</span>
+        <button type="button" id="overtime-modal-close-btn" aria-label="閉じる">&times;</button>
+      </div>
+
+      <form id="overtime-form" class="modal-body">
+        <div class="preview-row">
+          <span>現在の残業残高</span>
+          <strong id="ot-current-balance">0時間00分</strong>
+        </div>
+
+        <div class="section break-row">
+          <label for="ot-adjust-sign">追加 / 減算</label>
+          <div class="hm-input-wrap">
+            <select id="ot-adjust-sign" aria-label="追加または減算">
+              <option value="1">+ 追加</option>
+              <option value="-1">- 減算</option>
+            </select>
+            <input type="number" id="ot-adjust-hours" min="0" step="1" value="0" aria-label="調整時間">
+            <span>時間</span>
+            <input type="number" id="ot-adjust-mins" min="0" max="59" step="1" value="0" aria-label="調整分">
+            <span>分</span>
+          </div>
+        </div>
+
+        <div class="section">
+          <label for="ot-adjust-note" class="note-label">メモ（任意）</label>
+          <input type="text" id="ot-adjust-note" maxlength="200" placeholder="例: 11月の祝日2日分ストック">
+        </div>
+
+        <div class="preview-row">
+          <span>反映後の残業残高</span>
+          <strong id="ot-next-balance">0時間00分</strong>
+        </div>
+
+        <div class="modal-foot">
+          <span class="ot-offset-meta" id="ot-offset-meta"></span>
+          <div class="foot-right">
+            <button type="button" id="ot-cancel-btn">キャンセル</button>
+            <button type="submit" id="ot-save-btn">保存</button>
+          </div>
+        </div>
+        <p id="ot-modal-error" class="modal-error hidden" role="alert"></p>
       </form>
     </div>
   </div>
@@ -407,7 +460,7 @@
     </section>
   </div>
 
-  <script type="module" src="script.js?v=20261219c"></script>
+  <script type="module" src="script.js?v=20261225a"></script>
 </body>
 
 </html>

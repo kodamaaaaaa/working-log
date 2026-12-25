@@ -24,6 +24,9 @@ const LEGACY_STORAGE_KEY = "working_log_entries_v2";
 const CLOUD_CACHE_KEY = "working_log_cloud_cache_v1";
 const LEGACY_MIGRATED_KEY = "working_log_legacy_migrated_v1";
 const WORK_LOGS_COLLECTION = "workLogs";
+const SETTINGS_COLLECTION = "settings";
+const OVERTIME_SETTINGS_DOC = "overtime";
+const OVERTIME_OFFSET_CACHE_KEY = "working_log_overtime_offset_v1";
 const DATE_KEY_PATTERN = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const BASE_OVERTIME_MINUTES = 0; // 2026年8月〜11月の初期データ合計が32時間15分（充当7時間で残高25時間15分）
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
@@ -132,6 +135,8 @@ let cloudEntries = {};
 let isAutoSeeding = false;
 let isAutoMigrating = false;
 let entriesCache = loadInitialFallbackEntries();
+let overtimeOffsetMin = loadCachedOvertimeOffset().offsetMin;
+let overtimeOffsetNote = loadCachedOvertimeOffset().note;
 
 const authErrorEl = document.getElementById("auth-error");
 const loginBtn = document.getElementById("login-btn");
@@ -145,9 +150,11 @@ const todayBtn = document.getElementById("today-btn");
 const calendarBody = document.getElementById("calendar-body");
 const monthlyDaysEl = document.getElementById("monthly-days");
 const monthlyTotalEl = document.getElementById("monthly-total");
+const monthlyWorkEl = document.getElementById("monthly-work");
 const monthlyOvertimeEl = document.getElementById("monthly-overtime");
 const monthlyUsedEl = document.getElementById("monthly-used");
 const overtimeBalanceEl = document.getElementById("overtime-balance");
+const adjustOvertimeBtn = document.getElementById("adjust-overtime-btn");
 
 const entryModal = document.getElementById("entry-modal");
 const modalDateTitle = document.getElementById("modal-date-title");
@@ -159,6 +166,7 @@ const modalLoginBtn = document.getElementById("modal-login-btn");
 const modalErrorEl = document.getElementById("modal-error");
 const entryForm = document.getElementById("entry-form");
 const slotsContainer = document.getElementById("slots-container");
+const setZeroHoursBtn = document.getElementById("set-zero-hours-btn");
 const addSlotBtn = document.getElementById("add-slot-btn");
 const breakInput = document.getElementById("break-input");
 const overtimeHoursInput = document.getElementById("overtime-hours-input");
@@ -166,6 +174,20 @@ const overtimeMinsInput = document.getElementById("overtime-mins-input");
 const usedOvertimeHoursInput = document.getElementById("used-overtime-hours-input");
 const usedOvertimeMinsInput = document.getElementById("used-overtime-mins-input");
 const previewValueEl = document.getElementById("preview-value");
+
+const overtimeModal = document.getElementById("overtime-modal");
+const overtimeModalCloseBtn = document.getElementById("overtime-modal-close-btn");
+const overtimeForm = document.getElementById("overtime-form");
+const otCurrentBalanceEl = document.getElementById("ot-current-balance");
+const otAdjustSignEl = document.getElementById("ot-adjust-sign");
+const otAdjustHoursEl = document.getElementById("ot-adjust-hours");
+const otAdjustMinsEl = document.getElementById("ot-adjust-mins");
+const otAdjustNoteEl = document.getElementById("ot-adjust-note");
+const otNextBalanceEl = document.getElementById("ot-next-balance");
+const otOffsetMetaEl = document.getElementById("ot-offset-meta");
+const otCancelBtn = document.getElementById("ot-cancel-btn");
+const otSaveBtn = document.getElementById("ot-save-btn");
+const otModalErrorEl = document.getElementById("ot-modal-error");
 
 function pad2(num) {
   return String(num).padStart(2, "0");
@@ -232,6 +254,27 @@ function loadInitialFallbackEntries() {
   return loadMergedSeedEntries();
 }
 
+function loadCachedOvertimeOffset() {
+  try {
+    const raw = localStorage.getItem(OVERTIME_OFFSET_CACHE_KEY);
+    if (!raw) return { offsetMin: 0, note: "" };
+    const parsed = JSON.parse(raw);
+    return {
+      offsetMin: clampInt(parsed?.offsetMin, -60000, 60000),
+      note: typeof parsed?.note === "string" ? parsed.note.slice(0, 200) : "",
+    };
+  } catch {
+    return { offsetMin: 0, note: "" };
+  }
+}
+
+function saveCachedOvertimeOffset(offsetMin, note) {
+  writeJsonStorage(OVERTIME_OFFSET_CACHE_KEY, {
+    offsetMin: clampInt(offsetMin, -60000, 60000),
+    note: typeof note === "string" ? note.slice(0, 200) : "",
+  });
+}
+
 function isOwnerUser(user) {
   return Boolean(
     user &&
@@ -273,6 +316,7 @@ function updateAuthUI() {
     loginBtn.classList.remove("hidden");
     logoutBtn.classList.add("hidden");
   }
+  adjustOvertimeBtn.classList.toggle("hidden", !canEdit());
 }
 
 function formatDateKey(year, month, day) {
@@ -312,12 +356,13 @@ function setHourMinInputs(hoursInput, minsInput, totalMinutes) {
 }
 
 function calcOvertimeBalance(entries) {
-  return Object.values(entries).reduce((acc, entry) => {
+  const fromEntries = Object.values(entries).reduce((acc, entry) => {
     if (!entry) return acc;
     const ot = entry.overtimeMin || 0;
     const used = entry.usedOvertimeMin || 0;
     return acc + ot - used;
   }, BASE_OVERTIME_MINUTES);
+  return fromEntries + (overtimeOffsetMin || 0);
 }
 
 function calcTotalMinutes(slots, breakMin) {
@@ -458,8 +503,10 @@ function renderCalendar() {
   }
   calendarBody.appendChild(tr);
 
+  const monthlyGrandTotal = monthlyWorkMinutes + monthlyOvertimeMinutes + monthlyUsedMinutes;
   monthlyDaysEl.textContent = `${monthlyWorkDays}日`;
-  monthlyTotalEl.textContent = formatDuration(monthlyWorkMinutes);
+  monthlyTotalEl.textContent = formatDuration(monthlyGrandTotal);
+  monthlyWorkEl.textContent = formatDuration(monthlyWorkMinutes);
   monthlyOvertimeEl.textContent = formatDuration(monthlyOvertimeMinutes);
   monthlyUsedEl.textContent = formatDuration(monthlyUsedMinutes);
   overtimeBalanceEl.textContent = formatSignedDuration(calcOvertimeBalance(entries));
@@ -594,6 +641,7 @@ function applyModalEditability() {
     input.disabled = !editable;
   });
 
+  setZeroHoursBtn.classList.toggle("hidden", !editable);
   addSlotBtn.classList.toggle("hidden", !editable);
   saveBtn.classList.toggle("hidden", !editable);
   deleteEntryBtn.classList.toggle("hidden", !editable || !hasExisting);
@@ -785,10 +833,105 @@ todayBtn.addEventListener("click", () => {
   renderCalendar();
 });
 
+function showOtModalError(message) {
+  if (!message) {
+    otModalErrorEl.textContent = "";
+    otModalErrorEl.classList.add("hidden");
+  } else {
+    otModalErrorEl.textContent = message;
+    otModalErrorEl.classList.remove("hidden");
+  }
+}
+
+function getOtDeltaMinutes() {
+  const sign = Number(otAdjustSignEl.value) < 0 ? -1 : 1;
+  const rawH = parseInt(otAdjustHoursEl.value, 10);
+  const rawM = parseInt(otAdjustMinsEl.value, 10);
+  const h = Number.isNaN(rawH) || rawH < 0 ? 0 : rawH;
+  const m = Number.isNaN(rawM) || rawM < 0 ? 0 : rawM;
+  return sign * (h * 60 + m);
+}
+
+function updateOtPreview() {
+  const current = calcOvertimeBalance(entriesCache);
+  const delta = getOtDeltaMinutes();
+  otCurrentBalanceEl.textContent = formatSignedDuration(current);
+  otNextBalanceEl.textContent = formatSignedDuration(current + delta);
+  const noteSuffix = overtimeOffsetNote ? `（${overtimeOffsetNote}）` : "";
+  otOffsetMetaEl.textContent = `現在の調整累計: ${formatSignedDuration(overtimeOffsetMin)}${noteSuffix}`;
+}
+
+function openOvertimeModal() {
+  if (!canEdit()) return;
+  showOtModalError("");
+  otAdjustSignEl.value = "1";
+  otAdjustHoursEl.value = "0";
+  otAdjustMinsEl.value = "0";
+  otAdjustNoteEl.value = overtimeOffsetNote || "";
+  updateOtPreview();
+  overtimeModal.classList.remove("hidden");
+}
+
+function closeOvertimeModal() {
+  overtimeModal.classList.add("hidden");
+  showOtModalError("");
+}
+
+setZeroHoursBtn.addEventListener("click", () => {
+  if (!canEdit()) return;
+  slotsContainer.innerHTML = "";
+  addSlotRow(0, 0);
+  breakInput.value = "0";
+  applyModalEditability();
+  updatePreview();
+});
+
 addSlotBtn.addEventListener("click", () => {
   if (!canEdit()) return;
   addSlotRow(0, 0);
   updatePreview();
+});
+
+adjustOvertimeBtn.addEventListener("click", openOvertimeModal);
+overtimeModalCloseBtn.addEventListener("click", closeOvertimeModal);
+otCancelBtn.addEventListener("click", closeOvertimeModal);
+overtimeModal.addEventListener("click", (e) => {
+  if (e.target === overtimeModal) closeOvertimeModal();
+});
+[otAdjustSignEl, otAdjustHoursEl, otAdjustMinsEl].forEach((el) => {
+  el.addEventListener("input", updateOtPreview);
+  el.addEventListener("change", updateOtPreview);
+});
+
+overtimeForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!canEdit()) return;
+  const delta = getOtDeltaMinutes();
+  const nextOffset = clampInt(overtimeOffsetMin + delta, -60000, 60000);
+  const note = otAdjustNoteEl.value.trim().slice(0, 200);
+
+  otSaveBtn.disabled = true;
+  otSaveBtn.textContent = "保存中...";
+  showOtModalError("");
+
+  try {
+    await setDoc(doc(db, SETTINGS_COLLECTION, OVERTIME_SETTINGS_DOC), {
+      offsetMin: nextOffset,
+      note,
+      updatedAt: serverTimestamp(),
+    });
+    overtimeOffsetMin = nextOffset;
+    overtimeOffsetNote = note;
+    saveCachedOvertimeOffset(nextOffset, note);
+    renderCalendar();
+    closeOvertimeModal();
+  } catch (err) {
+    console.error("Failed to save overtime adjustment:", err);
+    showOtModalError(`クラウド保存に失敗しました（${err?.code || "unknown"}）`);
+  } finally {
+    otSaveBtn.disabled = false;
+    otSaveBtn.textContent = "保存";
+  }
 });
 
 breakInput.addEventListener("input", updatePreview);
@@ -861,8 +1004,9 @@ entryModal.addEventListener("click", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !entryModal.classList.contains("hidden")) {
-    closeModal();
+  if (e.key === "Escape") {
+    if (!entryModal.classList.contains("hidden")) closeModal();
+    if (!overtimeModal.classList.contains("hidden")) closeOvertimeModal();
   }
 });
 
@@ -911,6 +1055,22 @@ onSnapshot(
   (err) => {
     console.error("Firestore onSnapshot error:", err);
     setAuthError(`同期エラー（${err?.code || "unknown"}）`);
+  }
+);
+
+onSnapshot(
+  doc(db, SETTINGS_COLLECTION, OVERTIME_SETTINGS_DOC),
+  (docSnap) => {
+    if (docSnap.exists()) {
+      const data = docSnap.data() || {};
+      overtimeOffsetMin = clampInt(data.offsetMin, -60000, 60000);
+      overtimeOffsetNote = typeof data.note === "string" ? data.note.slice(0, 200) : "";
+      saveCachedOvertimeOffset(overtimeOffsetMin, overtimeOffsetNote);
+      renderCalendar();
+    }
+  },
+  (err) => {
+    console.warn("Overtime settings listener error:", err);
   }
 );
 
